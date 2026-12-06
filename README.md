@@ -23,7 +23,8 @@ Requires Python 3.9+. No runtime dependencies.
 ```bash
 llmstxt-lint llms.txt                              # lint a file
 llmstxt-lint https://example.com/llms.txt          # lint a live URL
-llmstxt-lint llms.txt --check-links --timeout 5 --concurrency 16
+llmstxt-lint llms.txt --check-links --timeout 5 --concurrency 16 --per-host-concurrency 2
+llmstxt-lint https://example.com/llms.txt --check-links --respect-robots --max-links 100
 llmstxt-lint public/llms-full.txt                  # full-file mode (auto by name, or --full)
 llmstxt-lint llms.txt --format sarif -o llms.sarif # for GitHub code scanning
 llmstxt-lint llms.txt --format json --strict --ignore missing-summary
@@ -32,7 +33,7 @@ cat llms.txt | llmstxt-lint -
 
 Exit codes: `0` clean (warnings allowed), `1` errors (or warnings with `--strict`), `2` a local file could not be read.
 
-`--check-links` tries `HEAD` and falls back to `GET`. It counts 4xx/5xx responses, DNS failures and timeouts as broken, and treats 401/403/429 as reachable (auth-protected or rate-limited). Relative links are resolved against the URL being linted or `--base-url`.
+`--check-links` tries `HEAD` and falls back to `GET`. It counts 4xx/5xx responses, DNS failures and timeouts as broken, and treats 401/403/429 as reachable (auth-protected or rate-limited). Relative links are resolved against the URL being linted or `--base-url`. Per-host parallelism is capped by `--per-host-concurrency` (default `2`), optional pacing is set with `--per-host-delay` (default `0`), `--respect-robots` checks and caches each origin's `robots.txt` (emitting a `robots-disallowed` warning instead of fetching disallowed links), and `--max-links` caps unique links checked per run with a deterministic truncation warning on stderr.
 
 ### Example
 
@@ -97,14 +98,14 @@ for issue in lint_text(open("llms.txt").read()):          # kind="full" for llms
 
 ## Rules
 
-20 rules. See the **[rules reference](docs/rules.md)** for why each exists, with examples.
+21 rules. See the **[rules reference](docs/rules.md)** for why each exists, with examples.
 
 | Rule | Severity |
 |---|---|
 | `empty-file`, `html-content`, `missing-h1`, `h1-not-first`, `multiple-h1`, `h1-after-section`, `empty-heading`, `invalid-url`, `broken-link`¹, `fetch-error`² | error |
-| `missing-summary`, `link-notes-format`, `list-item-not-link`, `duplicate-link`, `duplicate-section`, `empty-section`, `prose-in-section`, `heading-level`, `optional-not-last`, `unclosed-code-fence` | warning |
+| `missing-summary`, `link-notes-format`, `list-item-not-link`, `duplicate-link`, `duplicate-section`, `empty-section`, `prose-in-section`, `heading-level`, `optional-not-last`, `unclosed-code-fence`, `robots-disallowed`³ | warning |
 
-¹ only with `--check-links` ² only for URL inputs
+¹ only with `--check-links` ² only for URL inputs ³ only with `--check-links --respect-robots`
 
 ## Roadmap
 

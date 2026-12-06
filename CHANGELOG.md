@@ -3,6 +3,10 @@
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Per-host concurrency cap (`--per-host-concurrency`, default `2`) and optional per-host request delay (`--per-host-delay`) in `--check-links` (#6).
+- `--respect-robots` flag using stdlib `urllib.robotparser` with per-origin caching and new `robots-disallowed` warning rule (#6).
+- `--max-links` flag to bound unique links checked per run with deterministic truncation and a warning on stderr (#6).
 
 ## [0.3.0] - 2026-10-21
 ### Added

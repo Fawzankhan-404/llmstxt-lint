@@ -19,5 +19,6 @@ RULES = {
     "optional-not-last": "'Optional' section is not last",
     "unclosed-code-fence": "Code fence is never closed",
     "broken-link": "Linked URL is unreachable (--check-links)",
+    "robots-disallowed": "Linked URL is disallowed by robots.txt (--check-links --respect-robots)",
     "fetch-error": "Remote llms.txt could not be fetched",
 }

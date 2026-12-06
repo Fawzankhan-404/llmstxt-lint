@@ -366,6 +366,12 @@ Bad:
 - [Old](https://x.dev/removed.md)
 ```
 
+### `robots-disallowed`
+
+**Severity:** warning
+
+Only with --check-links --respect-robots. The URL is disallowed by the origin's `robots.txt` for `llmstxt-lint`, so it was skipped rather than fetched (avoiding a false-positive `broken-link` error while alerting authors that polite agents may not fetch it).
+
 ### `fetch-error`
 
 **Severity:** error
