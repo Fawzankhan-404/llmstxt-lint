@@ -3,6 +3,9 @@
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Configuration file support via `.llmstxt-lint.toml` or `[tool.llmstxt-lint]` in `pyproject.toml` (auto-discovered upward, plus `--config`), supporting `ignore`, `strict`, per-rule `rules` severity overrides (`error`/`warning`/`off`), and `exclude-links` / `check-links-exclude` (#4).
+- `--no-strict`, `--no-full`, `--no-check-links`, and `--inline-config` flags so CLI options can override config settings.
 
 ## [0.3.0] - 2026-10-21
 ### Added

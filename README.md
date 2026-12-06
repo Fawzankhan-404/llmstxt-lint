@@ -62,6 +62,26 @@ Silence an intentional finding in the file itself (HTML comments are invisible t
 
 Leave out the rule list to cover all rules. Separate several rules with commas or spaces. `--no-inline-config` ignores these comments.
 
+### Config file
+
+Configure defaults once for CLI, CI, and pre-commit in `.llmstxt-lint.toml` or `[tool.llmstxt-lint]` in `pyproject.toml`. `llmstxt-lint` searches upward from each target file (or the current working directory for stdin/URLs); `.llmstxt-lint.toml` takes precedence over `pyproject.toml` in the same directory, or pass `--config path/to/file.toml`.
+
+```toml
+# pyproject.toml (in .llmstxt-lint.toml, put these keys at the top level)
+[tool.llmstxt-lint]
+strict = true
+ignore = ["missing-summary"]
+exclude-links = ["http://localhost", "https://internal.example.com/*"]
+
+[tool.llmstxt-lint.rules]
+duplicate-link = "error"      # "error" | "warning" | "off"
+prose-in-section = "off"
+```
+
+Supported keys (snake_case variants and `check-links-exclude` are also accepted): `ignore`, `strict`, `rules`, `exclude-links` (prefixes, URLs, or glob patterns skipped by `--check-links`), `check-links`, `base-url`, `timeout`, `concurrency`, `full`, `inline-config`, and `format`.
+
+CLI arguments always override config settings (including `--no-strict`, `--no-check-links`, `--no-full`, `--inline-config`, and `--ignore`). On Python 3.11+ this uses stdlib `tomllib`; on Python 3.9–3.10 it uses `tomli` if installed, otherwise warns and falls back to defaults without failing.
+
 ## GitHub Action
 
 ```yaml
@@ -108,7 +128,7 @@ for issue in lint_text(open("llms.txt").read()):          # kind="full" for llms
 
 ## Roadmap
 
-See [open issues](https://github.com/Fuji643/llmstxt-lint/issues): autofix (`--fix`), a VS Code extension, an npm wrapper, a config file, and more.
+See [open issues](https://github.com/Fuji643/llmstxt-lint/issues): autofix (`--fix`), a VS Code extension, an npm wrapper, and more.
 
 ## Contributing
 

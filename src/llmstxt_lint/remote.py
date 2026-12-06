@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import urllib.error
 import urllib.request
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from fnmatch import fnmatchcase
 from urllib.parse import urljoin
 
 from . import __version__
@@ -58,15 +60,31 @@ def _status(url: str, timeout: float) -> str | None:
     return "unreachable"
 
 
+def _is_excluded(raw: str, resolved: str, patterns: Sequence[str]) -> bool:
+    for pat in patterns:
+        if not pat:
+            continue
+        if raw.startswith(pat) or resolved.startswith(pat) or fnmatchcase(raw, pat) or fnmatchcase(resolved, pat):
+            return True
+    return False
+
+
 def check_links(text: str, base: str | None = None, timeout: float = 10.0,
-                concurrency: int = 8, status=_status) -> list[Issue]:
+                concurrency: int = 8, status=_status,
+                exclude: Sequence[str] | None = None) -> list[Issue]:
     links = extract_links(text)
     targets = []
+    patterns = tuple(exclude) if exclude else ()
     for line, url in links:
         if url.startswith(("http://", "https://")):
-            targets.append((line, url))
+            resolved = url
         elif base:
-            targets.append((line, urljoin(base, url)))
+            resolved = urljoin(base, url)
+        else:
+            continue
+        if patterns and _is_excluded(url, resolved, patterns):
+            continue
+        targets.append((line, resolved))
     seen: dict[str, str | None] = {}
     uniq = list(dict.fromkeys(u for _, u in targets))
     with ThreadPoolExecutor(max_workers=max(1, concurrency)) as ex:
