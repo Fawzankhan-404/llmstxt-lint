@@ -3,6 +3,8 @@
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Autofix mode (`--fix` and `--fix --dry-run`) plus `fix_text()` Python API for safe rules: `link-notes-format`, `duplicate-link`, `optional-not-last`, `unclosed-code-fence`, and leading UTF-8 BOM stripping (#1).
 
 ## [0.3.0] - 2026-10-21
 ### Added

@@ -4,6 +4,8 @@ Every finding has a stable rule id that you can pass to `--ignore`. Errors make 
 
 Any rule can be silenced in the file with `<!-- llmstxt-lint-disable-next-line rule-id -->`, `<!-- llmstxt-lint-disable rule-id -->` … `<!-- llmstxt-lint-enable rule-id -->`, or `<!-- llmstxt-lint-disable-file rule-id -->`. Leave out the rule id to cover all rules. `--no-inline-config` turns this off.
 
+`--fix` automatically fixes `link-notes-format`, `duplicate-link`, `optional-not-last`, and `unclosed-code-fence` (unless suppressed or `--ignore`d), and strips any leading UTF-8 BOM. Use `--fix --dry-run` to preview a unified diff.
+
 For `llms-full.txt` (auto-detected by file name, or `--full`), only `empty-file`, `html-content`, `unclosed-code-fence` and `missing-h1` (as a warning, when there is no H1 anywhere) apply. Real full files concatenate many pages and often start with a preamble such as `<SYSTEM>…</SYSTEM>` (e.g. hono.dev), so they are free-form Markdown.
 
 ### `empty-file`

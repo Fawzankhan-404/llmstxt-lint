@@ -27,10 +27,12 @@ llmstxt-lint llms.txt --check-links --timeout 5 --concurrency 16
 llmstxt-lint public/llms-full.txt                  # full-file mode (auto by name, or --full)
 llmstxt-lint llms.txt --format sarif -o llms.sarif # for GitHub code scanning
 llmstxt-lint llms.txt --format json --strict --ignore missing-summary
+llmstxt-lint llms.txt --fix                        # autofix safe issues in place
+llmstxt-lint llms.txt --fix --dry-run              # preview unified diff without modifying
 cat llms.txt | llmstxt-lint -
 ```
 
-Exit codes: `0` clean (warnings allowed), `1` errors (or warnings with `--strict`), `2` a local file could not be read.
+Exit codes: `0` clean (warnings allowed), `1` errors (or warnings with `--strict`), `2` a file could not be read/written or `--fix` was passed stdin/URL without `--dry-run`.
 
 `--check-links` tries `HEAD` and falls back to `GET`. It counts 4xx/5xx responses, DNS failures and timeouts as broken, and treats 401/403/429 as reachable (auth-protected or rate-limited). Relative links are resolved against the URL being linted or `--base-url`.
 
@@ -62,6 +64,18 @@ Silence an intentional finding in the file itself (HTML comments are invisible t
 
 Leave out the rule list to cover all rules. Separate several rules with commas or spaces. `--no-inline-config` ignores these comments.
 
+### Autofix
+
+`--fix` rewrites files in place for rules with an unambiguous fix:
+
+- `link-notes-format`: `- [name](url) - notes` → `- [name](url): notes` (preserves indentation and bullet style)
+- `duplicate-link`: drops later duplicate link lines
+- `optional-not-last`: moves the `## Optional` section to the end
+- `unclosed-code-fence`: closes an unclosed ```` ``` ```` code fence (also in `llms-full.txt` / `--full` mode)
+- UTF-8 BOM: strips a leading `\ufeff` byte order mark
+
+Use `--fix --dry-run` to print a unified diff to stdout without modifying files (also works with stdin `-` and URLs). Suppressed (`<!-- llmstxt-lint-disable ... -->`, unless `--no-inline-config`) and `--ignore`d rules are left untouched; leading UTF-8 BOM stripping has no rule id and always applies.
+
 ## GitHub Action
 
 ```yaml
@@ -90,9 +104,10 @@ repos:
 ## Python API
 
 ```python
-from llmstxt_lint import lint_text
+from llmstxt_lint import fix_text, lint_text
 for issue in lint_text(open("llms.txt").read()):          # kind="full" for llms-full.txt
     print(issue.line, issue.severity, issue.rule, issue.message)
+fixed = fix_text(open("llms.txt").read())
 ```
 
 ## Rules
@@ -108,7 +123,7 @@ for issue in lint_text(open("llms.txt").read()):          # kind="full" for llms
 
 ## Roadmap
 
-See [open issues](https://github.com/Fuji643/llmstxt-lint/issues): autofix (`--fix`), a VS Code extension, an npm wrapper, a config file, and more.
+See [open issues](https://github.com/Fuji643/llmstxt-lint/issues): a VS Code extension, an npm wrapper, a config file, and more.
 
 ## Contributing
 

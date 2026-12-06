@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import sys
 from pathlib import Path
 
 from . import __version__
+from .fixer import fix_text
 from .linter import Issue, lint_text
 from .remote import check_links, fetch, is_url
 from .sarif import to_sarif
@@ -30,10 +32,27 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--concurrency", type=int, default=8, help="Parallel link checks (default 8)")
     ap.add_argument("--no-inline-config", action="store_true",
                     help="Ignore <!-- llmstxt-lint-disable --> comments in files")
+    ap.add_argument("--fix", action="store_true", help="Automatically fix safe issues in place")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="With --fix, print a unified diff to stdout without modifying files")
     ap.add_argument("--version", action="version", version=__version__)
     a = ap.parse_args(argv)
+    if a.dry_run and not a.fix:
+        ap.error("--dry-run requires --fix")
+    if a.dry_run and a.format != "text" and not a.output:
+        ap.error("--dry-run cannot be used with --format json/sarif without --output")
+    if a.fix and not a.dry_run:
+        for f in a.files:
+            if f == "-":
+                print("-: cannot --fix stdin in place (use --dry-run)", file=sys.stderr)
+                return 2
+            if is_url(f):
+                print(f"{f}: cannot --fix URL in place (use --dry-run)", file=sys.stderr)
+                return 2
     ignored = {r.strip() for r in a.ignore.split(",") if r.strip()}
     report: dict[str, list[Issue]] = {}
+    diffs: list[str] = []
+    fixed_count = 0
     for f in a.files:
         base = a.base_url
         try:
@@ -43,14 +62,35 @@ def main(argv: list[str] | None = None) -> int:
                 text = fetch(f, timeout=a.timeout)
                 base = base or f
             else:
-                text = Path(f).read_text(encoding="utf-8")
+                with open(f, "r", encoding="utf-8", newline="") as fh:
+                    text = fh.read()
         except (OSError, UnicodeDecodeError, ValueError) as e:
             if is_url(f):
                 report[f] = [Issue(1, "fetch-error", "error", f"cannot fetch: {e}")]
                 continue
             print(f"{f}: cannot read: {e}", file=sys.stderr)
             return 2
-        issues = lint_text(text, kind=_kind(f, a.full))
+        kind = _kind(f, a.full)
+        if a.fix:
+            fixed = fix_text(text, kind=kind, inline_config=not a.no_inline_config, ignore=ignored)
+            if fixed != text:
+                fixed_count += 1
+                if a.dry_run:
+                    diff = "\n".join(difflib.unified_diff(
+                        text.splitlines(), fixed.splitlines(),
+                        fromfile=f, tofile=f, lineterm="",
+                    ))
+                    if diff:
+                        diffs.append(diff)
+                else:
+                    try:
+                        with open(f, "w", encoding="utf-8", newline="") as fh:
+                            fh.write(fixed)
+                    except OSError as e:
+                        print(f"{f}: cannot write: {e}", file=sys.stderr)
+                        return 2
+            text = fixed
+        issues = lint_text(text, kind=kind)
         if a.check_links:
             issues += check_links(text, base=base, timeout=a.timeout, concurrency=a.concurrency)
             issues.sort(key=lambda i: (i.line, i.rule))
@@ -64,13 +104,19 @@ def main(argv: list[str] | None = None) -> int:
         out = json.dumps(to_sarif(report), indent=2)
     else:
         out = "\n".join(f"{f}:{i.line}: {i.severity} [{i.rule}] {i.message}" for f, v in report.items() for i in v)
+    if diffs:
+        print("\n".join(diffs))
     if a.output:
         Path(a.output).write_text(out + "\n", encoding="utf-8")
     elif out:
         print(out)
     if a.format == "text":
         total = sum(len(v) for v in report.values())
-        print(f"{total} issue(s) in {len(report)} file(s)", file=sys.stderr)
+        if a.fix:
+            verb = "would fix" if a.dry_run else "fixed"
+            print(f"{total} issue(s) in {len(report)} file(s) ({verb} {fixed_count} file(s))", file=sys.stderr)
+        else:
+            print(f"{total} issue(s) in {len(report)} file(s)", file=sys.stderr)
     return 1 if failed else 0
 
 

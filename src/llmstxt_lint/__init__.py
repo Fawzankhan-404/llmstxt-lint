@@ -1,4 +1,5 @@
 """llmstxt-lint: validate llms.txt files."""
+from .fixer import FIXABLE_RULES, fix_text
 from .linter import Issue, lint_text as _lint
 from .suppress import apply as _apply
 
@@ -11,5 +12,5 @@ def lint_text(text: str, kind: str = "llms", inline_config: bool = True) -> list
     issues = _lint(text, kind=kind)
     return _apply(text, issues) if inline_config else issues
 
-__all__ = ["Issue", "lint_text"]
+__all__ = ["FIXABLE_RULES", "Issue", "fix_text", "lint_text"]
 __version__ = "0.3.0"
