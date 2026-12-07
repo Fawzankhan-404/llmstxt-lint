@@ -25,6 +25,7 @@ llmstxt-lint llms.txt                              # lint a file
 llmstxt-lint https://example.com/llms.txt          # lint a live URL
 llmstxt-lint llms.txt --check-links --timeout 5 --concurrency 16
 llmstxt-lint public/llms-full.txt                  # full-file mode (auto by name, or --full)
+llmstxt-lint llms.txt llms-full.txt                # lint both + check consistency
 llmstxt-lint llms.txt --format sarif -o llms.sarif # for GitHub code scanning
 llmstxt-lint llms.txt --format json --strict --ignore missing-summary
 cat llms.txt | llmstxt-lint -
@@ -97,14 +98,14 @@ for issue in lint_text(open("llms.txt").read()):          # kind="full" for llms
 
 ## Rules
 
-20 rules. See the **[rules reference](docs/rules.md)** for why each exists, with examples.
+22 rules. See the **[rules reference](docs/rules.md)** for why each exists, with examples.
 
 | Rule | Severity |
 |---|---|
 | `empty-file`, `html-content`, `missing-h1`, `h1-not-first`, `multiple-h1`, `h1-after-section`, `empty-heading`, `invalid-url`, `broken-link`¹, `fetch-error`² | error |
-| `missing-summary`, `link-notes-format`, `list-item-not-link`, `duplicate-link`, `duplicate-section`, `empty-section`, `prose-in-section`, `heading-level`, `optional-not-last`, `unclosed-code-fence` | warning |
+| `missing-summary`, `link-notes-format`, `list-item-not-link`, `duplicate-link`, `duplicate-section`, `empty-section`, `prose-in-section`, `heading-level`, `optional-not-last`, `unclosed-code-fence`, `missing-in-full`³, `full-too-small`³ | warning |
 
-¹ only with `--check-links` ² only for URL inputs
+¹ only with `--check-links` ² only for URL inputs ³ only when `llms.txt` and `llms-full.txt` are linted together
 
 ## Roadmap
 

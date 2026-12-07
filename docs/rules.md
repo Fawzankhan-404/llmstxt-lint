@@ -6,6 +6,8 @@ Any rule can be silenced in the file with `<!-- llmstxt-lint-disable-next-line r
 
 For `llms-full.txt` (auto-detected by file name, or `--full`), only `empty-file`, `html-content`, `unclosed-code-fence` and `missing-h1` (as a warning, when there is no H1 anywhere) apply. Real full files concatenate many pages and often start with a preamble such as `<SYSTEM>…</SYSTEM>` (e.g. hono.dev), so they are free-form Markdown.
 
+When a matching `llms.txt` and `llms-full.txt` pair are linted together in the same CLI run, cross-file consistency rules (`missing-in-full` and `full-too-small`) also run.
+
 ### `empty-file`
 
 **Severity:** error
@@ -371,3 +373,72 @@ Bad:
 **Severity:** error
 
 Only for URL inputs: the remote file could not be downloaded.
+
+### `missing-in-full`
+
+**Severity:** warning
+
+Only when `llms.txt` and `llms-full.txt` are linted together (same directory or URL prefix). Every page linked inside H2 sections of `llms.txt` (excluding `## Optional` and pre-H2 links) should appear in `llms-full.txt`, matched by heading title (H1, or H2 when there is at most one H1), URL/path (including `Source:`/`URL:` lines, frontmatter, or `<doc>` tags), or URL slug, after stripping any leading `<SYSTEM>...</SYSTEM>` preamble.
+
+Bad:
+
+```markdown
+<!-- llms.txt -->
+- [Quickstart](/docs/quickstart.md)
+- [API Reference](/docs/api.md)
+
+<!-- llms-full.txt -->
+# Quickstart
+...
+```
+
+Good:
+
+```markdown
+<!-- llms.txt -->
+- [Quickstart](/docs/quickstart.md)
+- [API Reference](/docs/api.md)
+
+<!-- llms-full.txt -->
+<SYSTEM>Project docs</SYSTEM>
+
+# Quickstart
+...
+
+# API Reference
+...
+```
+
+### `full-too-small`
+
+**Severity:** warning
+
+Only when `llms.txt` and `llms-full.txt` are linted together. Fires when `llms-full.txt` (excluding any `<SYSTEM>...</SYSTEM>` preamble and comments) is no larger than `llms.txt`, or is suspiciously small relative to the number of pages linked in `llms.txt`—usually a truncated build or accidentally serving the index as the full file.
+
+Bad:
+
+```markdown
+<!-- llms.txt (95 chars, 2 links) -->
+# Site
+> Summary
+## Docs
+- [A](https://x.dev/a.md)
+- [B](https://x.dev/b.md)
+
+<!-- llms-full.txt (20 chars) -->
+# A
+# B
+```
+
+Good:
+
+```markdown
+<!-- llms-full.txt contains full documentation for every linked page -->
+# A
+
+Full guide for A...
+
+# B
+
+Full guide for B...
+```

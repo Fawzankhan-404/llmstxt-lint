@@ -20,4 +20,6 @@ RULES = {
     "unclosed-code-fence": "Code fence is never closed",
     "broken-link": "Linked URL is unreachable (--check-links)",
     "fetch-error": "Remote llms.txt could not be fetched",
+    "missing-in-full": "Page linked in llms.txt is missing from llms-full.txt",
+    "full-too-small": "llms-full.txt is suspiciously small compared to llms.txt",
 }

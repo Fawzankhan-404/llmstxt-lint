@@ -3,6 +3,8 @@
 All notable changes follow [Keep a Changelog](https://keepachangelog.com/) and [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Cross-file consistency checks when linting paired `llms.txt` and `llms-full.txt` files together: `missing-in-full` and `full-too-small` (#5).
 
 ## [0.3.0] - 2026-10-21
 ### Added
